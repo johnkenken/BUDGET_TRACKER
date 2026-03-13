@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Budget Tracker</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#8d448d">
+<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+<script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
+
+<style>
+body{
+font-family:'Segoe UI', Arial, sans-serif;
+background:#f4f6fb;
+height:100vh;
+display:flex;
+align-items:center;
+justify-content:center;
+margin:0;
+}
+
+.container{
+background:white;
+border-radius:16px;
+padding:25px;
+width:360px;
+color:#333;
+box-shadow:0 10px 30px rgba(0,0,0,0.1);
+}
+
+h1{
+text-align:center;
+margin-bottom:10px;
+color:#4a63ff;
+}
+
+#total-spent{
+text-align:center;
+font-weight:bold;
+margin-bottom:15px;
+color:#28a745;
+font-size:16px;
+}
+
+input,select{
+width:100%;
+padding:10px;
+margin-top:8px;
+border:1px solid #ddd;
+border-radius:8px;
+outline:none;
+font-size:14px;
+}
+
+input:focus,select:focus{
+border-color:#4a63ff;
+}
+
+button{
+margin-top:12px;
+width:100%;
+padding:10px;
+border:none;
+border-radius:8px;
+background:#4a63ff;
+color:white;
+font-weight:bold;
+cursor:pointer;
+}
+
+button:hover{
+background:#3748c8;
+}
+
+.history-title{
+margin-top:20px;
+font-weight:bold;
+color:#444;
+}
+
+#list{
+margin-top:10px;
+max-height:200px;
+overflow:auto;
+}
+
+.expense{
+background:#f7f8ff;
+padding:10px;
+margin-top:8px;
+border-radius:8px;
+border-left:4px solid #4a63ff;
+}
+
+.category{
+font-weight:bold;
+}
+
+.delete-btn{
+margin-top:6px;
+background:#ff5c5c;
+border:none;
+color:white;
+padding:4px 8px;
+border-radius:6px;
+font-size:12px;
+cursor:pointer;
+}
+
+.delete-btn:hover{
+background:#d93d3d;
+}
+
+.toast{
+position:fixed;
+top:20px;
+left:50%;
+transform:translateX(-50%);
+padding:12px 20px;
+border-radius:8px;
+color:white;
+font-weight:bold;
+opacity:0;
+transition:0.4s;
+z-index:999;
+}
+
+.toast.show{
+opacity:1;
+}
+
+.toast.success{
+background:#28a745;
+}
+
+.toast.error{
+background:#dc3545;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Budget Tracker</h1>
+
+<div id="total-spent">Total Spent Today: ₱0</div>
+
+<input type="number" id="amount" placeholder="Enter amount">
+
+<select id="category">
+<option value="Food">Food</option>
+<option value="Transport">Transport</option>
+<option value="Shopping">Shopping</option>
+<option value="Bills">Bills</option>
+<option value="Other">Other</option>
+</select>
+
+<input type="text" id="description" placeholder="Description">
+
+<button onclick="addExpense()">Add Expense</button>
+
+<div class="history-title">Expense History</div>
+<div id="list"></div>
+
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+
+let expenses = JSON.parse(localStorage.getItem("expenses")) || [];
+
+function showToast(message,type){
+const toast = document.getElementById("toast");
+toast.innerText = message;
+toast.classList.remove("success","error");
+toast.classList.add(type);
+toast.classList.add("show");
+
+setTimeout(()=>{
+toast.classList.remove("show");
+},3000);
+}
+
+function updateTotal(){
+const total = expenses.reduce((sum,e) => sum + Number(e.amount),0);
+document.getElementById("total-spent").innerText = "Total Spent Today: ₱" + total;
+}
+
+function renderExpenses(){
+const list = document.getElementById("list");
+list.innerHTML="";
+
+expenses.forEach((e,index) => {
+
+const item = document.createElement("div");
+item.className="expense";
+
+item.innerHTML =
+"<div class='category'>" + e.category + " - ₱" + e.amount + "</div>" +
+"<div>" + e.description + "</div>" +
+"<button class='delete-btn' onclick='deleteExpense("+index+")'>Delete</button>";
+
+list.appendChild(item);
+
+});
+
+updateTotal();
+}
+
+function addExpense(){
+
+const amount = document.getElementById("amount").value;
+const category = document.getElementById("category").value;
+const description = document.getElementById("description").value;
+
+if(!amount || !description){
+showToast("Please fill all fields","error");
+return;
+}
+
+const expense = {
+amount,
+category,
+description
+};
+
+expenses.push(expense);
+
+localStorage.setItem("expenses",JSON.stringify(expenses));
+
+renderExpenses();
+
+if(amount <= 500){
+showToast("namag-ohan mn ta sa imo ba","success");
+}else{
+showToast("rich kid yarn?","error");
+}
+
+document.getElementById("amount").value="";
+document.getElementById("description").value="";
+}
+
+function deleteExpense(index){
+
+expenses.splice(index,1);
+
+localStorage.setItem("expenses",JSON.stringify(expenses));
+
+renderExpenses();
+
+showToast("Expense deleted","success");
+
+}
+
+renderExpenses();
+
+if('serviceWorker' in navigator){
+navigator.serviceWorker.register('service-worker.js')
+.then(function(){
+console.log("Service Worker Registered");
+});
+}
+
+</script>
+
+</body>
+</html>
